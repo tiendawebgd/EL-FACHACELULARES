@@ -26,6 +26,14 @@
   font-variant-numeric: tabular-nums;
 }
 
+.welcome-studio-backdrop {
+  background-color: #020617;
+  background-image:
+    radial-gradient(circle at 50% 45%, rgba(16, 185, 129, 0.14) 0%, rgba(30, 58, 138, 0.24) 38%, rgba(2, 6, 23, 0.98) 82%),
+    radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+  background-size: 100% 100%, 28px 28px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .parallax-watermark-layer {
     transform: perspective(900px) rotateX(0deg) rotateY(0deg) scale(1) !important;

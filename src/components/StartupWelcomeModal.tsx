@@ -46,7 +46,7 @@ export function StartupWelcomeModal({ open, onStart }: StartupWelcomeModalProps)
     <>
       <div
         aria-hidden="true"
-        className="fixed inset-0 z-[62] bg-slate-100/80 backdrop-blur-xs"
+        className="fixed inset-0 z-[62] welcome-studio-backdrop overflow-hidden"
       />
       <div
         role="dialog"
@@ -54,15 +54,15 @@ export function StartupWelcomeModal({ open, onStart }: StartupWelcomeModalProps)
         aria-labelledby="startup-welcome-heading"
         className="fixed inset-0 z-[75] flex items-center justify-center p-4"
       >
-        <div className="relative w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white/92 backdrop-blur-md rounded-2xl border border-slate-200/90 shadow-2xl p-7 sm:p-9 text-center">
+        <div className="relative w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white/96 backdrop-blur-xl rounded-2xl border border-white/25 shadow-[0_28px_70px_rgba(2,6,23,0.55)] p-7 sm:p-9 text-center">
           <div className="mx-auto mb-5 flex justify-center">
             <div
-              className="parallax-watermark-layer relative inline-flex items-center justify-center p-3.5 rounded-2xl bg-slate-950/95 border border-slate-800 shadow-[0_18px_36px_rgba(15,23,42,0.3)] transition-transform duration-200 ease-out"
+              className="parallax-watermark-layer relative inline-flex items-center justify-center p-3 rounded-2xl bg-white border border-slate-200/90 shadow-[0_14px_30px_rgba(15,23,42,0.12)] transition-transform duration-200 ease-out"
               style={{
                 transform: `perspective(720px) rotateX(${logoTilt.rx}deg) rotateY(${logoTilt.ry}deg)`,
               }}
             >
-              <BrandLogo variant="mascot" className="w-22 h-22 sm:w-24 sm:h-24 object-contain" />
+              <BrandLogo variant="mascot" className="w-20 h-20 sm:w-22 sm:h-22 object-contain" />
             </div>
           </div>
 

@@ -713,7 +713,7 @@ export default function App() {
       setMobileMenuOpen(false);
       setAuthMode('pending');
       setWelcomeOpen(true);
-      setStartupWelcomeOpen(false);
+      setStartupWelcomeOpen(true);
     } finally {
       signingOutRef.current = false;
       setAuthLoading(false);

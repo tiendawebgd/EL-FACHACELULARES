@@ -14,7 +14,7 @@ import {
 } from 'firebase/firestore';
 import type { AppStateData, Product, RepairOrder, RepairStatus, SaleLineItem, SaleRecord } from '../types';
 import { parseAndNormalizeBackupJson, type ParsedBackupResult } from '../utils/backupImport';
-import { toSafeFirestoreId } from '../utils/format';
+import { isSafeFirestoreId, toSafeFirestoreId } from '../utils/format';
 import { db, handleFirestoreError, OperationType } from './firebase';
 
 const VALID_REPAIR_STATUSES: RepairStatus[] = [
@@ -114,7 +114,32 @@ export function getRepairDocId(r: RepairOrder): string {
 }
 
 export function getSaleDocId(s: SaleRecord): string {
+  if (isSafeFirestoreId(s.id)) {
+    return s.id;
+  }
   return toSafeFirestoreId('s', s.id || s.n_recibo);
+}
+
+function parseSaleFechaMs(fecha: string): number {
+  const ms = Date.parse(String(fecha || '').trim().replace(' ', 'T'));
+  return Number.isNaN(ms) ? 0 : ms;
+}
+
+function sortSalesChronologically(list: SaleRecord[]): SaleRecord[] {
+  return [...list].sort((a, b) => {
+    const tA = parseSaleFechaMs(a.fecha);
+    const tB = parseSaleFechaMs(b.fecha);
+    if (tA !== tB) return tA - tB;
+    const fCmp = String(a.fecha || '').localeCompare(String(b.fecha || ''));
+    if (fCmp !== 0) return fCmp;
+    return String(a.n_recibo || '').localeCompare(String(b.n_recibo || ''), undefined, {
+      numeric: true,
+    });
+  });
+}
+
+function sortRepairsChronologically(list: RepairOrder[]): RepairOrder[] {
+  return [...list].sort((a, b) => a.id - b.id);
 }
 
 function fromDocProduct(data: DocumentData): Product {
@@ -224,12 +249,14 @@ export async function fetchCloudStateSnapshot(uid: string): Promise<{
     const rSnap = await getDocs(
       query(collection(db, 'users', uid, 'repairs'), where('uid', '==', uid))
     );
-    reparaciones = rSnap.docs.map((d) => {
-      const data = d.data();
-      const r = fromDocRepair(data);
-      cache.repairs.set(d.id, sanitizeRepairOrder(r, uid));
-      return r;
-    });
+    reparaciones = sortRepairsChronologically(
+      rSnap.docs.map((d) => {
+        const data = d.data();
+        const r = fromDocRepair(data);
+        cache.repairs.set(d.id, sanitizeRepairOrder(r, uid));
+        return r;
+      })
+    );
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, `users/${uid}/repairs`);
   }
@@ -238,12 +265,14 @@ export async function fetchCloudStateSnapshot(uid: string): Promise<{
     const sSnap = await getDocs(
       query(collection(db, 'users', uid, 'sales'), where('uid', '==', uid))
     );
-    historial = sSnap.docs.map((d) => {
-      const data = d.data();
-      const s = fromDocSale(d.id, data);
-      cache.sales.set(d.id, sanitizeSaleRecord(s, uid));
-      return s;
-    });
+    historial = sortSalesChronologically(
+      sSnap.docs.map((d) => {
+        const data = d.data();
+        const s = fromDocSale(d.id, data);
+        cache.sales.set(d.id, sanitizeSaleRecord(s, uid));
+        return s;
+      })
+    );
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, `users/${uid}/sales`);
   }
@@ -292,11 +321,13 @@ export function subscribeUserCollections(
     (snap) => {
       if (callbacks.shouldIgnoreSnapshot?.()) return;
       const nextMap = new Map<string, Record<string, unknown>>();
-      const list = snap.docs.map((d) => {
-        const r = fromDocRepair(d.data());
-        nextMap.set(d.id, sanitizeRepairOrder(r, uid));
-        return r;
-      });
+      const list = sortRepairsChronologically(
+        snap.docs.map((d) => {
+          const r = fromDocRepair(d.data());
+          nextMap.set(d.id, sanitizeRepairOrder(r, uid));
+          return r;
+        })
+      );
       cache.repairs = nextMap;
       callbacks.onRepairs(list);
     },
@@ -314,11 +345,13 @@ export function subscribeUserCollections(
     (snap) => {
       if (callbacks.shouldIgnoreSnapshot?.()) return;
       const nextMap = new Map<string, Record<string, unknown>>();
-      const list = snap.docs.map((d) => {
-        const s = fromDocSale(d.id, d.data());
-        nextMap.set(d.id, sanitizeSaleRecord(s, uid));
-        return s;
-      });
+      const list = sortSalesChronologically(
+        snap.docs.map((d) => {
+          const s = fromDocSale(d.id, d.data());
+          nextMap.set(d.id, sanitizeSaleRecord(s, uid));
+          return s;
+        })
+      );
       cache.sales = nextMap;
       callbacks.onSales(list);
     },
@@ -468,8 +501,18 @@ export async function syncStateToFirestore(
 
   // Sales diff
   const desiredSales = new Map<string, Record<string, unknown>>();
-  for (const s of nextState.historial) {
-    const docId = getSaleDocId(s);
+  for (let idx = 0; idx < nextState.historial.length; idx++) {
+    const s = nextState.historial[idx];
+    let docId = getSaleDocId(s);
+    if (desiredSales.has(docId)) {
+      let salt = 1;
+      let candidate = toSafeFirestoreId('s', `${s.n_recibo}-${idx}-${salt}`);
+      while (desiredSales.has(candidate)) {
+        salt += 1;
+        candidate = toSafeFirestoreId('s', `${s.n_recibo}-${idx}-${salt}`);
+      }
+      docId = candidate;
+    }
     desiredSales.set(docId, sanitizeSaleRecord(s, uid));
   }
   for (const [docId, data] of desiredSales.entries()) {

@@ -74,9 +74,9 @@ import {
   type ParsedBackupResult,
 } from './utils/backupImport';
 import {
+  createSafeSaleId,
   getNextSequentialCode,
   getNowTimestampStr,
-  toSafeFirestoreId,
 } from './utils/format';
 
 interface PendingConflict {
@@ -784,7 +784,7 @@ export default function App() {
         : r
     );
 
-    const saleId = toSafeFirestoreId('sale', `${nRecibo}-${Date.now()}`);
+    const saleId = createSafeSaleId(nRecibo);
     const newSale: SaleRecord = {
       id: saleId,
       n_recibo: nRecibo,
@@ -921,7 +921,7 @@ export default function App() {
       ];
 
       const newSale: SaleRecord = {
-        id: toSafeFirestoreId('sale', `${nRecibo}-${Date.now()}`),
+        id: createSafeSaleId(nRecibo, 'rep'),
         n_recibo: nRecibo,
         fecha,
         detalle: detailText,

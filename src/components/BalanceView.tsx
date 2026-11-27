@@ -72,7 +72,12 @@ export function BalanceView({ productos, reparaciones, historial }: BalanceViewP
       if (Array.isArray(sale.items) && sale.items.length > 0) {
         const discount = Number(sale.descuento) || 0;
         const rawSub = sale.items.reduce((s, it) => s + it.precio * it.cantidad, 0);
-        const factor = rawSub > 0 ? Math.max(0, (rawSub - discount) / rawSub) : 1;
+        const hasRepairItem = sale.items.some((it) => it.es_reparacion);
+        const netTotal =
+          !hasRepairItem && typeof sale.total === 'number' && Number.isFinite(sale.total) && sale.total >= 0
+            ? sale.total
+            : Math.max(0, rawSub - discount);
+        const factor = rawSub > 0 ? Math.max(0, netTotal / rawSub) : 1;
 
         for (const it of sale.items) {
           if (it.es_reparacion) {

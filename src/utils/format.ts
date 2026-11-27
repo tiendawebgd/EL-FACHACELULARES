@@ -65,6 +65,27 @@ export function toSafeFirestoreId(prefix: string, raw: string): string {
   return full.slice(0, 120);
 }
 
+const SAFE_FIRESTORE_ID_RE = /^[a-zA-Z0-9_-]{1,120}$/;
+
+export function isSafeFirestoreId(id: unknown): id is string {
+  return typeof id === 'string' && SAFE_FIRESTORE_ID_RE.test(id);
+}
+
+/**
+ * Generates a compact, unique, Firestore-safe ID for a new sale record
+ * that stays identical between in-memory state and Firestore document IDs.
+ */
+export function createSafeSaleId(nRecibo: string, salt?: string): string {
+  const cleanRec =
+    String(nRecibo || 'REC')
+      .trim()
+      .replace(/[^a-zA-Z0-9_-]/g, '')
+      .slice(0, 24) || 'REC';
+  const rand = Math.random().toString(36).slice(2, 7);
+  const extra = salt ? `_${salt.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 12)}` : '';
+  return `s_${cleanRec}_${Date.now().toString(36)}${rand}${extra}`.slice(0, 120);
+}
+
 /**
  * Computes the next sequential code (e.g., REC-1006, ORD-1004) from existing
  * records by finding the highest numeric suffix, preventing duplicates if

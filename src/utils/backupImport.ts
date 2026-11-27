@@ -6,7 +6,13 @@ import type {
   SaleLineItem,
   SaleRecord,
 } from '../types';
-import { getNowTimestampStr, getTodayISO, toSafeFirestoreId } from './format';
+import {
+  createSafeSaleId,
+  getNowTimestampStr,
+  getTodayISO,
+  isSafeFirestoreId,
+  toSafeFirestoreId,
+} from './format';
 
 export interface ParsedBackupResult {
   state: AppStateData;
@@ -195,11 +201,12 @@ export function parseAndNormalizeBackupJson(rawText: string): ParsedBackupResult
     if (!item || typeof item !== 'object') return;
     const obj = item as Record<string, unknown>;
     const n_recibo = toSafeText(obj.n_recibo, 40, `REC-${1000 + idx + 1}`);
-    const baseKey = toSafeText(obj.id, 80, '') || `${n_recibo}-${idx + 1}`;
-    let candidateId = toSafeFirestoreId('s', baseKey);
+    const rawId = toSafeText(obj.id, 120, '');
+    const baseKey = rawId || `${n_recibo}-${idx + 1}`;
+    let candidateId = isSafeFirestoreId(rawId) ? rawId : toSafeFirestoreId('s', baseKey);
     let suffix = 1;
     while (usedSaleDocIds.has(candidateId)) {
-      candidateId = toSafeFirestoreId('s', `${baseKey}-${suffix}`);
+      candidateId = createSafeSaleId(n_recibo, String(suffix));
       suffix += 1;
     }
     usedSaleDocIds.add(candidateId);
@@ -270,22 +277,22 @@ export function mergeBackupState(current: AppStateData, incoming: AppStateData):
       (s) => `${s.n_recibo.trim()}|${s.fecha.trim()}|${Number(s.total) || 0}`
     )
   );
-  const usedSaleIds = new Set(
-    current.historial.map((s) => toSafeFirestoreId('s', s.id || s.n_recibo))
-  );
+  const resolveDocId = (s: SaleRecord) =>
+    isSafeFirestoreId(s.id) ? s.id : toSafeFirestoreId('s', s.id || s.n_recibo);
+  const usedSaleIds = new Set(current.historial.map(resolveDocId));
   const mergedSales = [...current.historial];
   for (const s of incoming.historial) {
     const fp = `${s.n_recibo.trim()}|${s.fecha.trim()}|${Number(s.total) || 0}`;
     if (saleFingerprints.has(fp)) continue;
     saleFingerprints.add(fp);
 
-    let saleId = s.id || toSafeFirestoreId('s', `${s.n_recibo}-${Date.now()}`);
+    let saleId = isSafeFirestoreId(s.id) ? s.id : createSafeSaleId(s.n_recibo);
     let counter = 1;
-    while (usedSaleIds.has(toSafeFirestoreId('s', saleId))) {
-      saleId = toSafeFirestoreId('s', `${s.n_recibo}-${counter}-${Date.now()}`);
+    while (usedSaleIds.has(saleId)) {
+      saleId = createSafeSaleId(s.n_recibo, String(counter));
       counter += 1;
     }
-    usedSaleIds.add(toSafeFirestoreId('s', saleId));
+    usedSaleIds.add(saleId);
     mergedSales.push({ ...s, id: saleId });
   }
 

@@ -26,6 +26,7 @@ import { ReceiptModal, type ReceiptPayload } from './components/ReceiptModal';
 import { SalesHistoryView } from './components/SalesHistoryView';
 import { ScannerView } from './components/ScannerView';
 import { ServiceTechView } from './components/ServiceTechView';
+import { StartupWelcomeModal } from './components/StartupWelcomeModal';
 import { ToastContainer } from './components/ToastContainer';
 import { UserProfileMenu } from './components/UserProfileMenu';
 import { WelcomeModal } from './components/WelcomeModal';
@@ -135,6 +136,7 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [welcomeOpen, setWelcomeOpen] = useState(false);
+  const [startupWelcomeOpen, setStartupWelcomeOpen] = useState(true);
   const [rememberedUser, setRememberedUser] = useState<RememberedGoogleUser | null>(() =>
     getRememberedGoogleUser()
   );
@@ -195,6 +197,7 @@ export default function App() {
     enabled:
       authMode !== 'pending' &&
       !welcomeOpen &&
+      !startupWelcomeOpen &&
       !pendingConflict &&
       !pendingBackup &&
       !receipt,
@@ -457,6 +460,7 @@ export default function App() {
       setAuthMode('google');
       setSavedAuthMode('google');
       setPendingConflict(null);
+      setStartupWelcomeOpen(false);
       notify('success', 'Datos de la nube aplicados');
     } finally {
       setResolvingConflict(false);
@@ -479,6 +483,7 @@ export default function App() {
       setAuthMode('google');
       setSavedAuthMode('google');
       setPendingConflict(null);
+      setStartupWelcomeOpen(false);
       notify('success', 'Datos locales subidos a la nube');
     } catch (err) {
       notify(
@@ -701,6 +706,7 @@ export default function App() {
       setMobileMenuOpen(false);
       setAuthMode('pending');
       setWelcomeOpen(true);
+      setStartupWelcomeOpen(false);
     } finally {
       signingOutRef.current = false;
       setAuthLoading(false);
@@ -1038,14 +1044,20 @@ export default function App() {
     );
   }
 
+  const showStartupWelcome = !pendingConflict && startupWelcomeOpen;
+  const showLoginModal = !pendingConflict && !startupWelcomeOpen && welcomeOpen;
+
   return (
     <div className="min-h-[100dvh] w-full bg-slate-50 text-slate-900 overflow-x-hidden relative">
       {/* Interactive 3D Parallax Watermark */}
-      <ParallaxWatermark />
+      <ParallaxWatermark
+        prominent={showStartupWelcome}
+        sidebarOffsetClass={sidebarCollapsed ? 'lg:pl-[76px]' : 'lg:pl-64'}
+      />
 
       {authMode === 'pending' ? (
         <div className="relative z-10 min-h-[100dvh] flex items-center justify-center p-6">
-          {!welcomeOpen && !pendingConflict && (
+          {!showStartupWelcome && !showLoginModal && !pendingConflict && (
             <div className="flex flex-col items-center gap-3 text-slate-500">
               <div className="w-8 h-8 rounded-full border-2 border-slate-300 border-t-emerald-600 animate-spin" />
               <p className="text-sm font-medium">Cargando...</p>
@@ -1285,8 +1297,13 @@ export default function App() {
       )}
 
       {/* Modals & Toasts */}
+      <StartupWelcomeModal
+        open={showStartupWelcome}
+        onStart={() => setStartupWelcomeOpen(false)}
+      />
+
       <WelcomeModal
-        open={welcomeOpen}
+        open={showLoginModal}
         loading={authLoading}
         error={authError}
         rememberedUser={rememberedUser}

@@ -129,6 +129,8 @@ export function BarcodeCamera({
   const trackRef = useRef<MediaStreamTrack | null>(null);
   const onScanRef = useRef(onScan);
   onScanRef.current = onScan;
+  const onErrorMessageRef = useRef(onErrorMessage);
+  onErrorMessageRef.current = onErrorMessage;
   const lastScanRef = useRef<{ code: string; at: number }>({ code: '', at: 0 });
   const mountedRef = useRef(true);
 
@@ -233,7 +235,7 @@ export function BarcodeCamera({
       if (!window.isSecureContext || !navigator.mediaDevices) {
         const msg = 'La cámara requiere conexión segura (HTTPS).';
         setStatusError(msg);
-        onErrorMessage?.(msg);
+        onErrorMessageRef.current?.(msg);
         setStarting(false);
         return;
       }
@@ -310,7 +312,7 @@ export function BarcodeCamera({
           friendly = 'No se encontró una cámara trasera disponible.';
         }
         setStatusError(friendly);
-        onErrorMessage?.(friendly);
+        onErrorMessageRef.current?.(friendly);
       } finally {
         if (!cancelled && mountedRef.current) {
           setStarting(false);
@@ -333,7 +335,6 @@ export function BarcodeCamera({
     readerId,
     applyCameraCapabilities,
     stopScanner,
-    onErrorMessage,
   ]);
 
   const handleZoomChange = async (nextZoom: number) => {

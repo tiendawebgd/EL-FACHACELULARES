@@ -28,8 +28,8 @@ export function ConflictModal({
         <h2 className="text-lg font-bold text-slate-900 mb-1">
           Conflicto entre datos locales y de la nube
         </h2>
-        <p className="text-sm text-slate-600 mb-5">
-          La cuenta <span className="font-semibold text-slate-900">{userEmail}</span> ya tiene
+        <p className="text-sm text-slate-600 mb-5 break-words">
+          La cuenta <span className="font-semibold text-slate-900 break-all">{userEmail}</span> ya tiene
           registros en la nube y también hay cambios guardados localmente en modo invitado.
         </p>
 

@@ -1,4 +1,4 @@
-import { Loader2, User } from 'lucide-react';
+import { ArrowLeft, Loader2, User } from 'lucide-react';
 import type { RememberedGoogleUser } from '../types';
 import { BrandLogo } from './BrandLogo';
 
@@ -9,6 +9,7 @@ interface WelcomeModalProps {
   rememberedUser: RememberedGoogleUser | null;
   onGoogleLogin: (forceSelectAccount?: boolean) => void;
   onGuestEnter: () => void;
+  onBack?: () => void;
 }
 
 export function WelcomeModal({
@@ -18,6 +19,7 @@ export function WelcomeModal({
   rememberedUser,
   onGoogleLogin,
   onGuestEnter,
+  onBack,
 }: WelcomeModalProps) {
   if (!open) return null;
 
@@ -26,12 +28,26 @@ export function WelcomeModal({
   return (
     <div className="fixed inset-0 z-[80] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
       <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 sm:p-8 text-center">
+        {onBack && (
+          <div className="flex items-center justify-start mb-2">
+            <button
+              type="button"
+              disabled={loading}
+              onClick={onBack}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 -ml-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors disabled:opacity-50 cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+              <span>Volver a bienvenida</span>
+            </button>
+          </div>
+        )}
+
         <div className="mx-auto mb-4 flex justify-center">
           <BrandLogo variant="mascot" className="w-20 h-20 object-contain" />
         </div>
 
-        <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight mb-6">
-          ¡Bienvenido a El Facha Celulares!
+        <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight mb-6 text-balance">
+          ¡Elige con qué deseas ingresar!
         </h1>
 
         <div className="flex flex-col gap-3">

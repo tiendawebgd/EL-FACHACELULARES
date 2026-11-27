@@ -185,10 +185,10 @@ export function DashboardView({
 
       {/* 4 KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-4 flex items-start justify-between gap-3">
-          <div className="min-w-0">
+        <div className="bg-white border border-slate-200 rounded-xl p-4 flex items-start justify-between gap-3 min-w-0 overflow-hidden">
+          <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold text-slate-500">Ventas de hoy</p>
-            <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums truncate">
+            <p className="text-xl sm:text-2xl font-bold text-slate-900 mt-1 tabular-nums leading-tight break-words">
               {formatARS(ventasHoy)}
             </p>
           </div>
@@ -197,10 +197,10 @@ export function DashboardView({
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-4 flex items-start justify-between gap-3">
-          <div className="min-w-0">
+        <div className="bg-white border border-slate-200 rounded-xl p-4 flex items-start justify-between gap-3 min-w-0 overflow-hidden">
+          <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold text-slate-500">Reparaciones pendientes</p>
-            <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+            <p className="text-xl sm:text-2xl font-bold text-slate-900 mt-1 tabular-nums leading-tight">
               {repPendientes}
             </p>
           </div>
@@ -210,7 +210,7 @@ export function DashboardView({
         </div>
 
         <div
-          className={`rounded-xl p-4 flex items-start justify-between gap-3 border ${
+          className={`rounded-xl p-4 flex items-start justify-between gap-3 border min-w-0 overflow-hidden ${
             criticalProducts.length > 0
               ? 'bg-red-50/70 border-red-300'
               : 'bg-white border-slate-200'
@@ -225,7 +225,7 @@ export function DashboardView({
               Aviso stock crítico
             </p>
             <p
-              className={`text-2xl font-bold mt-1 tabular-nums ${
+              className={`text-xl sm:text-2xl font-bold mt-1 tabular-nums leading-tight ${
                 criticalProducts.length > 0 ? 'text-red-700' : 'text-slate-900'
               }`}
             >
@@ -260,10 +260,10 @@ export function DashboardView({
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-4 flex items-start justify-between gap-3">
-          <div className="min-w-0">
+        <div className="bg-white border border-slate-200 rounded-xl p-4 flex items-start justify-between gap-3 min-w-0 overflow-hidden">
+          <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold text-slate-500">Ingresos del mes</p>
-            <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums truncate">
+            <p className="text-xl sm:text-2xl font-bold text-slate-900 mt-1 tabular-nums leading-tight break-words">
               {formatARS(ingresosMes)}
             </p>
           </div>
@@ -307,13 +307,13 @@ export function DashboardView({
                       <td className="py-3 pr-3 font-mono font-semibold text-slate-900 whitespace-nowrap">
                         {r.n_orden}
                       </td>
-                      <td className="py-3 pr-3">
-                        <p className="font-semibold text-slate-900">{r.cliente}</p>
-                        <p className="text-xs text-slate-500">{r.telefono || '-'}</p>
+                      <td className="py-3 pr-3 max-w-[160px]">
+                        <p className="font-semibold text-slate-900 break-words">{r.cliente}</p>
+                        <p className="text-xs text-slate-500 break-words">{r.telefono || '-'}</p>
                       </td>
-                      <td className="py-3 pr-3">
-                        <p className="text-slate-900">{r.equipo}</p>
-                        <p className="text-xs text-slate-500 truncate max-w-[220px]">
+                      <td className="py-3 pr-3 max-w-[220px]">
+                        <p className="text-slate-900 break-words">{r.equipo}</p>
+                        <p className="text-xs text-slate-500 line-clamp-2 break-words">
                           {r.falla || '-'}
                         </p>
                       </td>
@@ -361,7 +361,7 @@ export function DashboardView({
                         <AlertTriangle className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">
-                        <h2 className="text-sm font-bold text-red-950 truncate">
+                        <h2 className="text-sm font-bold text-red-950 break-words">
                           Alerta de stock crítico ({criticalProducts.length})
                         </h2>
                         <p className="text-xs text-red-800 tabular-nums">
@@ -411,11 +411,13 @@ export function DashboardView({
                         className="flex items-center justify-between gap-3 px-4 py-3"
                       >
                         <div className="min-w-0 flex-1">
-                          <p className="text-sm font-semibold text-slate-900 truncate">
+                          <p className="text-sm font-semibold text-slate-900 line-clamp-2 break-words">
                             {item.nombre}
                           </p>
-                          <div className="flex flex-wrap items-center gap-1.5 text-xs mt-0.5 tabular-nums">
-                            <span className="font-mono text-slate-500">{item.codigo}</span>
+                          <div className="flex flex-wrap items-center gap-1.5 text-xs mt-0.5 tabular-nums min-w-0">
+                            <span className="font-mono text-slate-500 max-w-[140px] truncate">
+                              {item.codigo}
+                            </span>
                             <span aria-hidden="true" className="text-slate-300">·</span>
                             <span
                               className={

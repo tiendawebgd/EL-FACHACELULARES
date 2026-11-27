@@ -107,9 +107,11 @@ function buildStyledSheet(wb: ExcelJS.Workbook, opts: BuildSheetOptions): ExcelJ
   filas.forEach((rowData, rowIdx) => {
     const row = ws.getRow(HEADER_ROW + 1 + rowIdx);
     const customColor = colorFila ? colorFila(rowData) : null;
+    let maxLines = 1;
     columnas.forEach((c, colIdx) => {
       const cell = row.getCell(colIdx + 1);
-      cell.value = rowData[c.clave] as ExcelJS.CellValue;
+      const rawVal = rowData[c.clave];
+      cell.value = rawVal as ExcelJS.CellValue;
       cell.font = {
         name: 'Calibri',
         size: 11,
@@ -135,7 +137,15 @@ function buildStyledSheet(wb: ExcelJS.Workbook, opts: BuildSheetOptions): ExcelJ
             : 'left'),
         wrapText: Boolean(c.ajustar),
       };
+      if (c.ajustar && typeof rawVal === 'string' && rawVal.length > 0) {
+        const usableCols = Math.max(12, c.ancho - 2);
+        const lines = rawVal
+          .split('\n')
+          .reduce((acc, seg) => acc + Math.max(1, Math.ceil(seg.length / usableCols)), 0);
+        if (lines > maxLines) maxLines = lines;
+      }
     });
+    row.height = Math.max(20, maxLines * 15 + 6);
   });
 
   const lastDataRow = HEADER_ROW + filas.length;

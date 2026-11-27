@@ -62,7 +62,7 @@ export function BackupImportModal({
             <p className="text-xs font-semibold text-slate-500">{sourceHeading}</p>
             <p className="text-sm font-bold text-slate-900 break-all">{fileName}</p>
             {(formattedDate || backupSource) && (
-              <p className="text-xs text-slate-600">
+              <p className="text-xs text-slate-600 break-words">
                 {formattedDate ? `Fecha: ${formattedDate}` : ''}
                 {formattedDate && backupSource ? ' · ' : ''}
                 {backupSource ? `Origen: ${backupSource}` : ''}
@@ -70,24 +70,30 @@ export function BackupImportModal({
             )}
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5 text-center">
-            <div className="rounded-xl border border-slate-200 bg-white p-3">
-              <p className="text-xl font-bold text-slate-900 tabular-nums">
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-xl border border-slate-200 bg-white p-2.5 sm:p-3 min-w-0">
+              <p className="text-lg sm:text-xl font-bold text-slate-900 tabular-nums">
                 {state.productos.length}
               </p>
-              <p className="text-xs text-slate-500 mt-0.5">Productos</p>
+              <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 leading-tight break-words">
+                Productos
+              </p>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-3">
-              <p className="text-xl font-bold text-slate-900 tabular-nums">
+            <div className="rounded-xl border border-slate-200 bg-white p-2.5 sm:p-3 min-w-0">
+              <p className="text-lg sm:text-xl font-bold text-slate-900 tabular-nums">
                 {state.reparaciones.length}
               </p>
-              <p className="text-xs text-slate-500 mt-0.5">Reparaciones</p>
+              <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 leading-tight break-words">
+                Reparaciones
+              </p>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-3">
-              <p className="text-xl font-bold text-slate-900 tabular-nums">
+            <div className="rounded-xl border border-slate-200 bg-white p-2.5 sm:p-3 min-w-0">
+              <p className="text-lg sm:text-xl font-bold text-slate-900 tabular-nums">
                 {state.historial.length}
               </p>
-              <p className="text-xs text-slate-500 mt-0.5">Ventas</p>
+              <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 leading-tight break-words">
+                Ventas
+              </p>
             </div>
           </div>
 

@@ -118,7 +118,7 @@ export function UserProfileMenu({
       </button>
 
       {open && (
-        <div className="absolute right-0 bottom-full mb-3 z-[75] w-72 max-w-[calc(100vw-2rem)] max-h-[80dvh] overflow-y-auto bg-white border border-slate-200 rounded-2xl shadow-2xl p-4 text-slate-900">
+        <div className="absolute right-0 bottom-full mb-3 z-[75] w-72 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-6rem)] overflow-y-auto bg-white border border-slate-200 rounded-2xl shadow-2xl p-4 text-slate-900">
           <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
             {photoURL ? (
               <img
@@ -214,10 +214,10 @@ export function UserProfileMenu({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="w-full px-2.5 py-2 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 flex items-center gap-2 transition-colors cursor-pointer"
+              className="w-full px-2.5 py-2 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 flex items-center gap-2 text-left transition-colors cursor-pointer"
             >
-              <Upload className="w-3.5 h-3.5" />
-              <span>Subir copia JSON (Netlify / Local)</span>
+              <Upload className="w-3.5 h-3.5 shrink-0" />
+              <span className="break-words">Subir copia JSON (Netlify / Local)</span>
             </button>
 
             <button

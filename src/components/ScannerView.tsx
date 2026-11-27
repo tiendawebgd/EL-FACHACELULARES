@@ -58,7 +58,7 @@ export function ScannerView({
       const code = rawCode.trim();
       if (!code) return;
 
-      const existing = productos.find((p) => String(p.codigo) === code);
+      const existing = productos.find((p) => String(p.codigo).trim() === code);
 
       if (mode === 'VENTA') {
         if (!existing) {
@@ -339,7 +339,7 @@ export function ScannerView({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
-            <div className="lg:col-span-2">
+            <div className="lg:col-span-3 min-w-0">
               <label className="block text-xs font-semibold text-slate-600 mb-1">Código</label>
               <input
                 type="text"
@@ -349,7 +349,7 @@ export function ScannerView({
               />
             </div>
 
-            <div className="lg:col-span-3">
+            <div className="lg:col-span-5 min-w-0">
               <label className="block text-xs font-semibold text-slate-600 mb-1">Nombre</label>
               <input
                 ref={nameInputRef}
@@ -361,7 +361,7 @@ export function ScannerView({
               />
             </div>
 
-            <div className="lg:col-span-2">
+            <div className="lg:col-span-4 min-w-0">
               <label className="block text-xs font-semibold text-slate-600 mb-1">Categoría</label>
               <input
                 type="text"
@@ -371,7 +371,7 @@ export function ScannerView({
               />
             </div>
 
-            <div className="lg:col-span-2">
+            <div className="lg:col-span-4 min-w-0">
               <label className="block text-xs font-semibold text-slate-600 mb-1">Costo ($)</label>
               <input
                 type="number"
@@ -383,7 +383,7 @@ export function ScannerView({
               />
             </div>
 
-            <div className="lg:col-span-2">
+            <div className="lg:col-span-4 min-w-0">
               <label className="block text-xs font-semibold text-slate-600 mb-1">Precio ($)</label>
               <input
                 type="number"
@@ -395,8 +395,8 @@ export function ScannerView({
               />
             </div>
 
-            <div className="lg:col-span-1">
-              <label className="block text-xs font-semibold text-slate-600 mb-1">Cant.</label>
+            <div className="lg:col-span-4 min-w-0">
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Cantidad</label>
               <input
                 ref={qtyInputRef}
                 type="number"

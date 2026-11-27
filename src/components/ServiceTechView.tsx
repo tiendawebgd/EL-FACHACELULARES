@@ -120,7 +120,7 @@ export function ServiceTechView({
           costo_repuesto: Math.max(0, Number(costoRepuesto) || 0),
         }
       : {
-          id: Date.now(),
+          id: Math.max(Date.now(), ...reparaciones.map((r) => Number(r.id) || 0)) + 1,
           n_orden: getNextSequentialCode(
             reparaciones.map((r) => r.n_orden),
             'ORD',
@@ -155,7 +155,10 @@ export function ServiceTechView({
     setDeliverTarget(null);
   };
 
-  const saldoRestante = Math.max(0, (Number(presupuesto) || 0) - (Number(senia) || 0));
+  const saldoRestante =
+    estado === 'Retirado'
+      ? 0
+      : Math.max(0, (Number(presupuesto) || 0) - (Number(senia) || 0));
 
   return (
     <div className="space-y-5">
@@ -235,13 +238,15 @@ export function ServiceTechView({
                       <td className="py-3 pr-3 text-xs text-slate-500 font-mono whitespace-nowrap">
                         {r.fecha}
                       </td>
-                      <td className="py-3 pr-3">
-                        <p className="font-semibold text-slate-900">{r.cliente}</p>
-                        <p className="text-xs text-slate-500">{r.telefono || '-'}</p>
+                      <td className="py-3 pr-3 max-w-[180px]">
+                        <p className="font-semibold text-slate-900 break-words">{r.cliente}</p>
+                        <p className="text-xs text-slate-500 break-words">{r.telefono || '-'}</p>
                       </td>
-                      <td className="py-3 pr-3 font-medium text-slate-900">{r.equipo}</td>
-                      <td className="py-3 pr-3 text-xs text-slate-600 max-w-[200px] truncate">
-                        {r.falla || '-'}
+                      <td className="py-3 pr-3 font-medium text-slate-900 max-w-[180px] break-words">
+                        {r.equipo}
+                      </td>
+                      <td className="py-3 pr-3 text-xs text-slate-600 max-w-[220px]">
+                        <p className="line-clamp-2 break-words">{r.falla || '-'}</p>
                       </td>
                       <td className="py-3 pr-3 whitespace-nowrap">
                         <span
@@ -319,17 +324,17 @@ export function ServiceTechView({
       {modalOpen && (
         <div className="fixed inset-0 z-[80] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
           <div className="w-full max-w-lg max-h-[92dvh] flex flex-col bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
-            <div className="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-2 font-bold text-base">
-                <Wrench className="w-4 h-4 text-amber-400" />
-                <span>
+            <div className="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-2 font-bold text-base min-w-0">
+                <Wrench className="w-4 h-4 text-amber-400 shrink-0" />
+                <span className="truncate">
                   {editingOrder ? `Editar ${editingOrder.n_orden}` : 'Ingresar Dispositivo'}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="p-1 rounded-lg hover:bg-slate-800 cursor-pointer"
+                className="p-1 rounded-lg hover:bg-slate-800 shrink-0 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -419,7 +424,7 @@ export function ServiceTechView({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Presupuesto ($)
@@ -471,9 +476,10 @@ export function ServiceTechView({
 
               <div className="rounded-xl bg-sky-50 border border-sky-200 p-3 text-center text-sm font-semibold text-sky-900 tabular-nums">
                 Saldo Restante: {formatARS(saldoRestante)}
+                {estado === 'Retirado' ? ' (Saldado al retirar)' : ''}
               </div>
 
-              <div className="pt-2 flex justify-end gap-2">
+              <div className="pt-2 flex flex-wrap justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
@@ -497,20 +503,20 @@ export function ServiceTechView({
       {deliverTarget && (
         <div className="fixed inset-0 z-[85] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white rounded-2xl border border-slate-200 p-5 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-base font-bold text-slate-900 min-w-0 truncate">
                 Registrar retiro · {deliverTarget.n_orden}
               </h3>
               <button
                 type="button"
                 onClick={() => setDeliverTarget(null)}
-                className="p-1 rounded-lg hover:bg-slate-100 cursor-pointer"
+                className="p-1 rounded-lg hover:bg-slate-100 shrink-0 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="text-sm text-slate-600 space-y-1">
+            <div className="text-sm text-slate-600 space-y-1 break-words">
               <p>
                 Cliente: <strong className="text-slate-900">{deliverTarget.cliente}</strong>
               </p>
@@ -543,7 +549,7 @@ export function ServiceTechView({
               </select>
             </div>
 
-            <div className="flex justify-end gap-2 pt-1">
+            <div className="flex flex-wrap justify-end gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => setDeliverTarget(null)}
@@ -569,11 +575,11 @@ export function ServiceTechView({
         <div className="fixed inset-0 z-[85] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="w-full max-w-sm max-h-[92dvh] overflow-y-auto bg-white rounded-2xl border border-slate-200 p-5 shadow-2xl">
             <h3 className="text-base font-bold text-slate-900 mb-1">Eliminar orden</h3>
-            <p className="text-sm text-slate-600 mb-5">
+            <p className="text-sm text-slate-600 mb-5 break-words">
               ¿Eliminar la orden <span className="font-semibold">{deleteTarget.n_orden}</span> de{' '}
               <span className="font-semibold">{deleteTarget.cliente}</span>?
             </p>
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setDeleteTarget(null)}

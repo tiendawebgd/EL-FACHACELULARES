@@ -11,11 +11,11 @@ export function LegalPage({ kind, onBack }: LegalPageProps) {
   return (
     <div className="min-h-[100dvh] bg-slate-50 text-slate-900 py-8 px-4">
       <div className="max-w-3xl mx-auto bg-white border border-slate-200 rounded-2xl shadow-sm p-6 sm:p-8 space-y-5">
-        <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-4">
-          <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div className="flex items-center gap-2.5 min-w-0">
             <ShieldCheck className="w-6 h-6 text-emerald-600 shrink-0" />
-            <div>
-              <h1 className="text-xl font-bold text-slate-900">
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-xl font-bold text-slate-900 break-words">
                 {isPrivacy
                   ? 'Política de Privacidad — EL FACHA CELULARES'
                   : 'Términos de Uso — EL FACHA CELULARES'}

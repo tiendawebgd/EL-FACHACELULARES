@@ -94,6 +94,21 @@ export function InventoryView({
       onNotify('warning', 'Campos obligatorios', 'Ingresá código y nombre del producto.');
       return;
     }
+
+    const collision = productos.find(
+      (p) =>
+        String(p.codigo).trim() === cleanCode &&
+        (!editingPrevCode || String(p.codigo).trim() !== editingPrevCode.trim())
+    );
+    if (collision) {
+      onNotify(
+        'warning',
+        'Código duplicado',
+        `Ya existe "${collision.nombre}" con el código ${cleanCode}.`
+      );
+      return;
+    }
+
     onSaveProduct(
       {
         codigo: cleanCode,
@@ -218,11 +233,15 @@ export function InventoryView({
                           : 'hover:bg-slate-50/70'
                       }
                     >
-                      <td className="py-3 pr-3 font-mono text-xs text-slate-700 whitespace-nowrap">
+                      <td className="py-3 pr-3 font-mono text-xs text-slate-700 max-w-[150px] break-all">
                         {p.codigo}
                       </td>
-                      <td className="py-3 pr-3 font-semibold text-slate-900">{p.nombre}</td>
-                      <td className="py-3 pr-3 text-slate-600">{p.categoria}</td>
+                      <td className="py-3 pr-3 font-semibold text-slate-900 max-w-[260px] break-words">
+                        {p.nombre}
+                      </td>
+                      <td className="py-3 pr-3 text-slate-600 max-w-[150px] break-words">
+                        {p.categoria}
+                      </td>
                       <td className="py-3 pr-3 text-right tabular-nums whitespace-nowrap">
                         <span
                           className={`font-bold ${
@@ -330,7 +349,7 @@ export function InventoryView({
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
                 />
               </div>
-              <div className="grid grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Costo ($)
@@ -369,7 +388,7 @@ export function InventoryView({
                 </div>
               </div>
 
-              <div className="pt-2 flex justify-end gap-2">
+              <div className="pt-2 flex flex-wrap justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setEditModalOpen(false)}
@@ -394,11 +413,11 @@ export function InventoryView({
         <div className="fixed inset-0 z-[85] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="w-full max-w-sm max-h-[92dvh] overflow-y-auto bg-white rounded-2xl border border-slate-200 p-5 shadow-2xl">
             <h3 className="text-base font-bold text-slate-900 mb-1">Eliminar producto</h3>
-            <p className="text-sm text-slate-600 mb-5">
+            <p className="text-sm text-slate-600 mb-5 break-words">
               ¿Eliminar <span className="font-semibold">{deleteTarget.nombre}</span> (
-              <code className="font-mono text-xs">{deleteTarget.codigo}</code>)?
+              <code className="font-mono text-xs break-all">{deleteTarget.codigo}</code>)?
             </p>
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setDeleteTarget(null)}

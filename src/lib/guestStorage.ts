@@ -132,6 +132,7 @@ export function clearLocalMirror(): void {
     localStorage.removeItem(LS_KEY_PRODUCTS);
     localStorage.removeItem(LS_KEY_REPAIRS);
     localStorage.removeItem(LS_KEY_SALES);
+    localStorage.removeItem('facha_critical_dismissed_sig');
     localStorage.removeItem('facha_stock_alert_dismissed_sig');
   } catch {
     // Ignore

@@ -1,12 +1,13 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import {
+  disableNetwork,
   doc,
+  enableNetwork,
   getDocFromServer,
   getFirestore,
   initializeFirestore,
-  persistentLocalCache,
-  persistentMultipleTabManager,
+  memoryLocalCache,
   type Firestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
@@ -18,9 +19,8 @@ function createFirestoreInstance(): Firestore {
     return initializeFirestore(
       app,
       {
-        localCache: persistentLocalCache({
-          tabManager: persistentMultipleTabManager(),
-        }),
+        experimentalForceLongPolling: true,
+        localCache: memoryLocalCache(),
       },
       firebaseConfig.firestoreDatabaseId
     );
@@ -94,18 +94,48 @@ export function handleFirestoreError(
 
 let connectionTested = false;
 
-export async function testFirestoreConnection(): Promise<boolean> {
-  if (connectionTested) return true;
-  connectionTested = true;
+async function probeFirestoreServer(): Promise<boolean> {
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
     return true;
   } catch (error) {
     if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration (client is offline).');
       return false;
     }
     // Permission denied on test/connection confirms Firestore server is reachable
     return true;
   }
+}
+
+export async function testFirestoreConnection(): Promise<boolean> {
+  if (connectionTested) return true;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return false;
+  }
+  connectionTested = true;
+
+  if (await probeFirestoreServer()) {
+    return true;
+  }
+
+  // Reset Firestore network state once and retry in case initial stream raced or was buffered
+  try {
+    await disableNetwork(db);
+    await enableNetwork(db);
+  } catch {
+    // Ignore network toggle errors and continue retry
+  }
+
+  await new Promise((resolve) => setTimeout(resolve, 1200));
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    connectionTested = false;
+    return false;
+  }
+
+  if (await probeFirestoreServer()) {
+    return true;
+  }
+
+  console.error('Please check your Firebase configuration (client is offline).');
+  return false;
 }

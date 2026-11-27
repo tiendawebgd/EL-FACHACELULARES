@@ -213,15 +213,16 @@ export default function App() {
       }
     },
     onScan: (code) => {
+      const clean = code.trim();
       if (activeScanHandlerRef.current) {
-        activeScanHandlerRef.current(code);
+        activeScanHandlerRef.current(clean);
         return;
       }
-      const exists = stateRef.current.productos.some((p) => String(p.codigo) === code);
+      const exists = stateRef.current.productos.some((p) => String(p.codigo).trim() === clean);
       if (!exists) {
         setScannerMode('ENTRADA');
       }
-      setPreloadedCode(code);
+      setPreloadedCode(clean);
       setSection('escaner');
       setMobileMenuOpen(false);
     },
@@ -365,6 +366,12 @@ export default function App() {
       detachCloudListeners();
     };
   }, [attachCloudListeners, detachCloudListeners, notify]);
+
+  // Keep local mirror updated even when live Firestore snapshots arrive
+  useEffect(() => {
+    if (authMode === 'pending') return;
+    writeLocalMirror({ productos, reparaciones, historial });
+  }, [authMode, productos, reparaciones, historial]);
 
   // Persist helper for every business mutation
   const commitState = useCallback(
@@ -723,25 +730,30 @@ export default function App() {
 
   const handleSaveStockEntry = (incomingProduct: Product, addedQty: number) => {
     const current = stateRef.current;
+    const cleanCode = incomingProduct.codigo.trim();
     const existingIdx = current.productos.findIndex(
-      (p) => p.codigo === incomingProduct.codigo
+      (p) => String(p.codigo).trim() === cleanCode
     );
     let nextProducts: Product[];
     let finalStock: number;
     if (existingIdx >= 0) {
       const existing = current.productos[existingIdx];
-      finalStock = existing.stock + addedQty;
+      finalStock = Math.max(0, existing.stock + addedQty);
       nextProducts = current.productos.map((p, i) =>
         i === existingIdx
           ? {
               ...incomingProduct,
+              codigo: cleanCode,
               stock: finalStock,
             }
           : p
       );
     } else {
-      finalStock = addedQty;
-      nextProducts = [...current.productos, { ...incomingProduct, stock: finalStock }];
+      finalStock = Math.max(0, addedQty);
+      nextProducts = [
+        ...current.productos,
+        { ...incomingProduct, codigo: cleanCode, stock: finalStock },
+      ];
     }
 
     commitState({
@@ -762,8 +774,11 @@ export default function App() {
     pagaCon: number;
   }) => {
     const current = stateRef.current;
-    const { items, descuento, metodoPago, pagaCon } = payload;
+    const { items, metodoPago } = payload;
     const subtotal = items.reduce((sum, i) => sum + i.precio * i.cantidad, 0);
+    const rawDesc = Number.isFinite(payload.descuento) ? Math.max(0, payload.descuento) : 0;
+    const descuento = Math.min(subtotal, rawDesc);
+    const pagaCon = Number.isFinite(payload.pagaCon) ? Math.max(0, payload.pagaCon) : 0;
     const total = Math.max(0, subtotal - descuento);
     const nRecibo = getNextSequentialCode(
       current.historial.map((h) => h.n_recibo),
@@ -774,8 +789,9 @@ export default function App() {
 
     // Update stock & repair statuses
     const nextProducts = current.productos.map((p) => {
+      const pCode = String(p.codigo).trim();
       const soldQty = items
-        .filter((it) => !it.es_reparacion && it.codigo === p.codigo)
+        .filter((it) => !it.es_reparacion && String(it.codigo || '').trim() === pCode)
         .reduce((s, it) => s + it.cantidad, 0);
       if (soldQty <= 0) return p;
       return { ...p, stock: Math.max(0, p.stock - soldQty) };
@@ -845,32 +861,58 @@ export default function App() {
 
   const handleSaveProduct = (product: Product, previousCode?: string) => {
     const current = stateRef.current;
+    const cleanCode = product.codigo.trim();
+    const cleanPrev = previousCode?.trim();
+    const normalizedProduct: Product = { ...product, codigo: cleanCode };
     const prevProduct = current.productos.find(
-      (p) => p.codigo === (previousCode || product.codigo)
+      (p) => String(p.codigo).trim() === (cleanPrev || cleanCode)
     );
-    let nextProducts: Product[];
-    if (previousCode) {
-      nextProducts = current.productos.map((p) => (p.codigo === previousCode ? product : p));
-    } else if (current.productos.some((p) => p.codigo === product.codigo)) {
-      nextProducts = current.productos.map((p) => (p.codigo === product.codigo ? product : p));
-    } else {
-      nextProducts = [...current.productos, product];
-    }
-    commitState({ ...current, productos: nextProducts });
-    notify('success', 'Producto guardado', product.nombre);
 
-    if (product.stock < 3 && (!prevProduct || product.stock < prevProduct.stock)) {
+    let nextProducts: Product[];
+    if (cleanPrev) {
+      let replaced = false;
+      nextProducts = [];
+      for (const p of current.productos) {
+        const pCode = String(p.codigo).trim();
+        if (pCode === cleanPrev) {
+          if (!replaced) {
+            nextProducts.push(normalizedProduct);
+            replaced = true;
+          }
+        } else if (pCode !== cleanCode) {
+          nextProducts.push(p);
+        }
+      }
+      if (!replaced) {
+        nextProducts.push(normalizedProduct);
+      }
+    } else if (current.productos.some((p) => String(p.codigo).trim() === cleanCode)) {
+      nextProducts = current.productos.map((p) =>
+        String(p.codigo).trim() === cleanCode ? normalizedProduct : p
+      );
+    } else {
+      nextProducts = [...current.productos, normalizedProduct];
+    }
+
+    commitState({ ...current, productos: nextProducts });
+    notify('success', 'Producto guardado', normalizedProduct.nombre);
+
+    if (
+      normalizedProduct.stock < 3 &&
+      (!prevProduct || normalizedProduct.stock < prevProduct.stock)
+    ) {
       notify(
-        product.stock <= 0 ? 'error' : 'warning',
-        product.stock <= 0 ? 'Producto sin stock (0 un.)' : 'Stock crítico (< 3 un.)',
-        `${product.nombre}: ${product.stock} un. disponibles.`
+        normalizedProduct.stock <= 0 ? 'error' : 'warning',
+        normalizedProduct.stock <= 0 ? 'Producto sin stock (0 un.)' : 'Stock crítico (< 3 un.)',
+        `${normalizedProduct.nombre}: ${normalizedProduct.stock} un. disponibles.`
       );
     }
   };
 
   const handleDeleteProduct = (codigo: string) => {
     const current = stateRef.current;
-    const nextProducts = current.productos.filter((p) => p.codigo !== codigo);
+    const cleanCode = codigo.trim();
+    const nextProducts = current.productos.filter((p) => String(p.codigo).trim() !== cleanCode);
     commitState({ ...current, productos: nextProducts });
     notify('info', 'Producto eliminado');
   };
@@ -980,24 +1022,45 @@ export default function App() {
     notify('info', 'Orden eliminada');
   };
 
-  const handleUpdateSale = (index: number, updated: SaleRecord) => {
+  const resolveSaleTargetIndex = (
+    list: SaleRecord[],
+    target: { id?: string; index: number }
+  ): number => {
+    if (target.id) {
+      const byId = list.findIndex((s) => s.id === target.id);
+      if (byId >= 0) return byId;
+    }
+    return target.index >= 0 && target.index < list.length ? target.index : -1;
+  };
+
+  const handleUpdateSale = (
+    targetRef: { id?: string; index: number },
+    updated: SaleRecord
+  ) => {
     const current = stateRef.current;
-    const nextSales = current.historial.map((s, i) => (i === index ? updated : s));
+    const idx = resolveSaleTargetIndex(current.historial, targetRef);
+    if (idx < 0) return;
+    const nextSales = current.historial.map((s, i) => (i === idx ? updated : s));
     commitState({ ...current, historial: nextSales });
     notify('success', `Venta ${updated.n_recibo} actualizada`);
   };
 
-  const handleDeleteSale = (index: number, restoreStock: boolean) => {
+  const handleDeleteSale = (
+    targetRef: { id?: string; index: number },
+    restoreStock: boolean
+  ) => {
     const current = stateRef.current;
-    const target = current.historial[index];
+    const idx = resolveSaleTargetIndex(current.historial, targetRef);
+    const target = idx >= 0 ? current.historial[idx] : undefined;
     if (!target) return;
 
     let nextProducts = current.productos;
     if (restoreStock) {
       if (Array.isArray(target.items) && target.items.length > 0) {
         nextProducts = current.productos.map((p) => {
+          const pCode = String(p.codigo).trim();
           const qtyToRestore = target.items!
-            .filter((it) => !it.es_reparacion && it.codigo === p.codigo)
+            .filter((it) => !it.es_reparacion && String(it.codigo || '').trim() === pCode)
             .reduce((s, it) => s + it.cantidad, 0);
           return qtyToRestore > 0 ? { ...p, stock: p.stock + qtyToRestore } : p;
         });
@@ -1019,7 +1082,7 @@ export default function App() {
       }
     }
 
-    const nextSales = current.historial.filter((_, i) => i !== index);
+    const nextSales = current.historial.filter((_, i) => i !== idx);
     commitState({
       ...current,
       productos: nextProducts,
@@ -1048,7 +1111,7 @@ export default function App() {
   const showLoginModal = !pendingConflict && !startupWelcomeOpen && welcomeOpen;
 
   return (
-    <div className="min-h-[100dvh] w-full bg-slate-50 text-slate-900 overflow-x-hidden relative">
+    <div className="min-h-[100dvh] w-full bg-slate-50 text-slate-900 overflow-x-clip relative">
       {/* Interactive 3D Parallax Watermark */}
       <ParallaxWatermark
         prominent={showStartupWelcome}
@@ -1206,7 +1269,7 @@ export default function App() {
               </div>
             </header>
 
-            <main className="flex-1 w-full max-w-[1440px] mx-auto p-4 pb-20 sm:p-6 sm:pb-20 lg:p-8 lg:pb-20 min-w-0">
+            <main className="flex-1 w-full max-w-[1440px] mx-auto p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-24 min-w-0">
               {section === 'panel' && (
                 <DashboardView
                   productos={productos}
@@ -1309,6 +1372,10 @@ export default function App() {
         rememberedUser={rememberedUser}
         onGoogleLogin={(forceSelect) => void handleGoogleLogin(forceSelect)}
         onGuestEnter={() => void handleGuestEnter()}
+        onBack={() => {
+          setAuthError(null);
+          setStartupWelcomeOpen(true);
+        }}
       />
 
       <ConflictModal

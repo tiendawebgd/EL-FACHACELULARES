@@ -46,7 +46,19 @@ export function ReceiptModal({ receipt, onClose }: ReceiptModalProps) {
     getTransparentLogoDataUrl(LOGO_BANNER_URL, { removeEdgeBlack: true, blackThreshold: 24 })
       .then(setWatermarkSrc)
       .catch(() => {});
+    return () => {
+      document.getElementById('facha-print-iframe')?.remove();
+    };
   }, []);
+
+  useEffect(() => {
+    if (!receipt) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [receipt, onClose]);
 
   if (!receipt) return null;
 
@@ -151,10 +163,10 @@ export function ReceiptModal({ receipt, onClose }: ReceiptModalProps) {
   return (
     <div className="fixed inset-0 z-[85] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
       <div className="w-full max-w-2xl max-h-[92dvh] flex flex-col bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
-        <div className="bg-emerald-600 text-white px-5 py-3.5 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2 font-bold text-base">
-            <Receipt className="w-5 h-5" />
-            <span>
+        <div className="bg-emerald-600 text-white px-5 py-3.5 flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2 font-bold text-base min-w-0">
+            <Receipt className="w-5 h-5 shrink-0" />
+            <span className="truncate">
               {receipt.kind === 'sale' ? 'Comprobante de Venta' : 'Comprobante de Servicio Técnico'}
             </span>
           </div>
@@ -162,7 +174,7 @@ export function ReceiptModal({ receipt, onClose }: ReceiptModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="p-1.5 rounded-lg hover:bg-emerald-700/80 transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg hover:bg-emerald-700/80 transition-colors shrink-0 cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -218,11 +230,11 @@ export function ReceiptModal({ receipt, onClose }: ReceiptModalProps) {
                       <div key={idx}>
                         <div className="font-bold break-words">{it.nombre}</div>
                         <div className="flex justify-between gap-2 pl-2">
-                          <span>
+                          <span className="min-w-0 break-all">
                             {it.cantidad} x {formatARS(it.precio)}
                             {it.codigo || it.n_orden ? ` · ${it.codigo || it.n_orden}` : ''}
                           </span>
-                          <span className="tabular-nums whitespace-nowrap">
+                          <span className="tabular-nums whitespace-nowrap shrink-0">
                             {formatARS(it.precio * it.cantidad)}
                           </span>
                         </div>
@@ -253,8 +265,8 @@ export function ReceiptModal({ receipt, onClose }: ReceiptModalProps) {
                   </div>
                   <hr className="border-t-2 border-slate-800 my-2" />
                   <div className="flex justify-between gap-2">
-                    <span>Forma de pago</span>
-                    <span>{receipt.metodo_pago}</span>
+                    <span className="shrink-0">Forma de pago</span>
+                    <span className="min-w-0 text-right break-words">{receipt.metodo_pago}</span>
                   </div>
                   {receipt.paga_con > 0 && (
                     <>
@@ -286,20 +298,28 @@ export function ReceiptModal({ receipt, onClose }: ReceiptModalProps) {
                   <hr className="border-t border-dashed border-slate-400 my-2" />
                   <div className="space-y-1">
                     <div className="flex justify-between gap-2">
-                      <span>Cliente</span>
-                      <span className="text-right font-semibold">{receipt.repair.cliente}</span>
+                      <span className="shrink-0">Cliente</span>
+                      <span className="min-w-0 text-right font-semibold break-words">
+                        {receipt.repair.cliente}
+                      </span>
                     </div>
                     <div className="flex justify-between gap-2">
-                      <span>Teléfono</span>
-                      <span className="text-right">{receipt.repair.telefono || '-'}</span>
+                      <span className="shrink-0">Teléfono</span>
+                      <span className="min-w-0 text-right break-words">
+                        {receipt.repair.telefono || '-'}
+                      </span>
                     </div>
                     <div className="flex justify-between gap-2">
-                      <span>Equipo</span>
-                      <span className="text-right font-semibold">{receipt.repair.equipo}</span>
+                      <span className="shrink-0">Equipo</span>
+                      <span className="min-w-0 text-right font-semibold break-words">
+                        {receipt.repair.equipo}
+                      </span>
                     </div>
                     <div className="flex justify-between gap-2">
-                      <span>Estado</span>
-                      <span className="text-right">{receipt.repair.estado}</span>
+                      <span className="shrink-0">Estado</span>
+                      <span className="min-w-0 text-right break-words">
+                        {receipt.repair.estado}
+                      </span>
                     </div>
                     <div className="pt-1">
                       <div>Falla declarada:</div>

@@ -14,8 +14,8 @@ import { formatARS } from '../utils/format';
 
 interface SalesHistoryViewProps {
   historial: SaleRecord[];
-  onUpdateSale: (index: number, updated: SaleRecord) => void;
-  onDeleteSale: (index: number, restoreStock: boolean) => void;
+  onUpdateSale: (target: { id?: string; index: number }, updated: SaleRecord) => void;
+  onDeleteSale: (target: { id?: string; index: number }, restoreStock: boolean) => void;
   onNotify: (type: 'success' | 'error' | 'warning' | 'info', title: string, message?: string) => void;
 }
 
@@ -37,7 +37,10 @@ export function SalesHistoryView({
   const [exporting, setExporting] = useState(false);
 
   // Edit / Delete modal state
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [selectedTarget, setSelectedTarget] = useState<{
+    id?: string;
+    index: number;
+  } | null>(null);
   const [editFecha, setEditFecha] = useState('');
   const [editDetalle, setEditDetalle] = useState('');
   const [editMetodo, setEditMetodo] = useState<PaymentMethod>('Efectivo');
@@ -84,7 +87,7 @@ export function SalesHistoryView({
   const openManageModal = (originalIdx: number) => {
     const sale = historial[originalIdx];
     if (!sale) return;
-    setSelectedIndex(originalIdx);
+    setSelectedTarget({ id: sale.id, index: originalIdx });
     setEditFecha(sale.fecha);
     setEditDetalle(sale.detalle);
     setEditMetodo((sale.metodo_pago as PaymentMethod) || 'Efectivo');
@@ -94,27 +97,46 @@ export function SalesHistoryView({
     setConfirmingDelete(false);
   };
 
+  const resolvedSelected = useMemo(() => {
+    if (!selectedTarget) return null;
+    if (selectedTarget.id) {
+      const idxById = historial.findIndex((s) => s.id === selectedTarget.id);
+      if (idxById >= 0) return { sale: historial[idxById], index: idxById };
+    }
+    const fallbackSale = historial[selectedTarget.index];
+    return fallbackSale ? { sale: fallbackSale, index: selectedTarget.index } : null;
+  }, [historial, selectedTarget]);
+
   const handleSaveEdit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (selectedIndex === null) return;
-    const original = historial[selectedIndex];
-    if (!original) return;
+    if (!selectedTarget || !resolvedSelected) return;
+    const original = resolvedSelected.sale;
+    const cleanDesc = Number.isFinite(Number(editDescuento))
+      ? Math.max(0, Number(editDescuento))
+      : 0;
+    const cleanTotal = Number.isFinite(Number(editTotal)) ? Math.max(0, Number(editTotal)) : 0;
 
-    onUpdateSale(selectedIndex, {
-      ...original,
-      fecha: editFecha.trim() || original.fecha,
-      detalle: editDetalle.trim() || original.detalle,
-      metodo_pago: editMetodo,
-      descuento: Math.max(0, Number(editDescuento) || 0),
-      total: Math.max(0, Number(editTotal) || 0),
-    });
-    setSelectedIndex(null);
+    onUpdateSale(
+      { id: original.id, index: resolvedSelected.index },
+      {
+        ...original,
+        fecha: editFecha.trim() || original.fecha,
+        detalle: editDetalle.trim() || original.detalle,
+        metodo_pago: editMetodo,
+        descuento: cleanDesc,
+        total: cleanTotal,
+      }
+    );
+    setSelectedTarget(null);
   };
 
   const handleDelete = () => {
-    if (selectedIndex === null) return;
-    onDeleteSale(selectedIndex, restoreStockOnDelete);
-    setSelectedIndex(null);
+    if (!selectedTarget || !resolvedSelected) return;
+    onDeleteSale(
+      { id: resolvedSelected.sale.id, index: resolvedSelected.index },
+      restoreStockOnDelete
+    );
+    setSelectedTarget(null);
   };
 
   const handleExport = async () => {
@@ -133,7 +155,7 @@ export function SalesHistoryView({
     }
   };
 
-  const selectedSale = selectedIndex !== null ? historial[selectedIndex] : null;
+  const selectedSale = resolvedSelected?.sale ?? null;
 
   return (
     <div className="space-y-5">
@@ -165,9 +187,9 @@ export function SalesHistoryView({
       {/* Duplicate alert */}
       {duplicateIndices.size > 0 && (
         <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 text-sm text-amber-950">
-            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-            <span>
+          <div className="flex items-start sm:items-center gap-2.5 text-sm text-amber-950 min-w-0 flex-1">
+            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
+            <span className="break-words">
               Se detectaron <strong className="tabular-nums">{duplicateIndices.size}</strong>{' '}
               ventas con posible duplicación (mismo importe y detalle en menos de 5 min).
             </span>
@@ -175,7 +197,7 @@ export function SalesHistoryView({
           <button
             type="button"
             onClick={() => setOnlyDuplicates((v) => !v)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 cursor-pointer ${
               onlyDuplicates
                 ? 'bg-amber-600 text-white'
                 : 'bg-white border border-amber-300 text-amber-900 hover:bg-amber-100/70'
@@ -189,22 +211,22 @@ export function SalesHistoryView({
       {/* Date Filters */}
       <div className="bg-white border border-slate-200 rounded-xl p-4">
         <div className="flex flex-wrap items-end gap-3">
-          <div>
+          <div className="w-full sm:w-auto">
             <label className="block text-xs font-semibold text-slate-600 mb-1">Desde</label>
             <input
               type="date"
               value={dateFrom}
               onChange={(e) => setDateFrom(e.target.value)}
-              className="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"
+              className="w-full sm:w-auto px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"
             />
           </div>
-          <div>
+          <div className="w-full sm:w-auto">
             <label className="block text-xs font-semibold text-slate-600 mb-1">Hasta</label>
             <input
               type="date"
               value={dateTo}
               onChange={(e) => setDateTo(e.target.value)}
-              className="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"
+              className="w-full sm:w-auto px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"
             />
           </div>
           {(dateFrom || dateTo || onlyDuplicates) && (
@@ -295,17 +317,17 @@ export function SalesHistoryView({
       </div>
 
       {/* Edit / Delete Sale Modal */}
-      {selectedSale && selectedIndex !== null && (
+      {selectedSale && (
         <div className="fixed inset-0 z-[80] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
           <div className="w-full max-w-lg max-h-[92dvh] flex flex-col bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
-            <div className="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between shrink-0">
-              <h3 className="font-bold text-base">
+            <div className="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between gap-2 shrink-0">
+              <h3 className="font-bold text-base min-w-0 truncate">
                 Gestionar venta {selectedSale.n_recibo}
               </h3>
               <button
                 type="button"
-                onClick={() => setSelectedIndex(null)}
-                className="p-1 rounded-lg hover:bg-slate-800 cursor-pointer"
+                onClick={() => setSelectedTarget(null)}
+                className="p-1 rounded-lg hover:bg-slate-800 shrink-0 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -353,7 +375,7 @@ export function SalesHistoryView({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Descuento ($)
@@ -389,7 +411,7 @@ export function SalesHistoryView({
                     type="checkbox"
                     checked={restoreStockOnDelete}
                     onChange={(e) => setRestoreStockOnDelete(e.target.checked)}
-                    className="w-4 h-4 accent-emerald-600 rounded"
+                    className="w-4 h-4 accent-emerald-600 rounded shrink-0"
                   />
                   <span>Devolver stock al inventario al eliminar esta venta</span>
                 </label>
@@ -426,10 +448,10 @@ export function SalesHistoryView({
                 )}
               </div>
 
-              <div className="pt-2 flex justify-end gap-2">
+              <div className="pt-2 flex flex-wrap justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => setSelectedIndex(null)}
+                  onClick={() => setSelectedTarget(null)}
                   className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-sm font-semibold cursor-pointer"
                 >
                   Cancelar

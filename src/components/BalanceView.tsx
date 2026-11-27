@@ -166,15 +166,15 @@ export function BalanceView({ productos, reparaciones, historial }: BalanceViewP
 
       {/* 3 Primary Financial KPIs */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-5 flex items-start justify-between gap-3">
-          <div className="min-w-0">
+        <div className="bg-white border border-slate-200 rounded-xl p-5 flex items-start justify-between gap-3 min-w-0 overflow-hidden">
+          <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold text-slate-500">
               Total invertido (stock + repuestos)
             </p>
-            <p className="text-2xl font-bold text-red-700 mt-1 tabular-nums truncate">
+            <p className="text-xl sm:text-2xl font-bold text-red-700 mt-1 tabular-nums leading-tight break-words">
               {formatARS(analytics.totalInvested)}
             </p>
-            <p className="text-xs text-slate-500 mt-1 tabular-nums">
+            <p className="text-xs text-slate-500 mt-1 tabular-nums break-words">
               Stock: {formatARSCompact(analytics.stockCapital)} · Repuestos:{' '}
               {formatARSCompact(analytics.repairPartsCost)}
             </p>
@@ -184,15 +184,15 @@ export function BalanceView({ productos, reparaciones, historial }: BalanceViewP
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5 flex items-start justify-between gap-3">
-          <div className="min-w-0">
+        <div className="bg-white border border-slate-200 rounded-xl p-5 flex items-start justify-between gap-3 min-w-0 overflow-hidden">
+          <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold text-slate-500">
               Total ingresos (ventas + reparaciones)
             </p>
-            <p className="text-2xl font-bold text-slate-900 mt-1 tabular-nums truncate">
+            <p className="text-xl sm:text-2xl font-bold text-slate-900 mt-1 tabular-nums leading-tight break-words">
               {formatARS(analytics.totalRevenue)}
             </p>
-            <p className="text-xs text-slate-500 mt-1 tabular-nums">
+            <p className="text-xs text-slate-500 mt-1 tabular-nums break-words">
               Productos: {formatARSCompact(analytics.productSalesRevenue)} · Serv. Técnico:{' '}
               {formatARSCompact(analytics.repairRevenue)}
             </p>
@@ -202,17 +202,17 @@ export function BalanceView({ productos, reparaciones, historial }: BalanceViewP
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5 flex items-start justify-between gap-3">
-          <div className="min-w-0">
+        <div className="bg-white border border-slate-200 rounded-xl p-5 flex items-start justify-between gap-3 min-w-0 overflow-hidden">
+          <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold text-slate-500">Ganancia neta real</p>
             <p
-              className={`text-2xl font-bold mt-1 tabular-nums truncate ${
+              className={`text-xl sm:text-2xl font-bold mt-1 tabular-nums leading-tight break-words ${
                 analytics.netProfit >= 0 ? 'text-emerald-700' : 'text-red-700'
               }`}
             >
               {formatARS(analytics.netProfit)}
             </p>
-            <p className="text-xs text-slate-500 mt-1 tabular-nums">
+            <p className="text-xs text-slate-500 mt-1 tabular-nums break-words">
               Productos: {formatARSCompact(analytics.productNetProfit)} · Serv. Técnico:{' '}
               {formatARSCompact(analytics.repairNetProfit)}
             </p>
@@ -258,7 +258,9 @@ export function BalanceView({ productos, reparaciones, historial }: BalanceViewP
                       <td className="py-3 pr-3 font-mono font-semibold text-slate-900 whitespace-nowrap">
                         {r.n_orden}
                       </td>
-                      <td className="py-3 pr-3 font-medium text-slate-900">{r.equipo}</td>
+                      <td className="py-3 pr-3 font-medium text-slate-900 max-w-[200px] break-words">
+                        {r.equipo}
+                      </td>
                       <td className="py-3 pr-3 whitespace-nowrap">
                         <span
                           className={`text-xs font-semibold ${
@@ -350,10 +352,12 @@ export function BalanceView({ productos, reparaciones, historial }: BalanceViewP
                     const unitMargin = p.precio - p.costo;
                     return (
                       <tr key={p.codigo} className="hover:bg-slate-50/70">
-                        <td className="py-3 pr-3 font-mono text-xs text-slate-700 whitespace-nowrap">
+                        <td className="py-3 pr-3 font-mono text-xs text-slate-700 max-w-[140px] break-all">
                           {p.codigo}
                         </td>
-                        <td className="py-3 pr-3 font-semibold text-slate-900">{p.nombre}</td>
+                        <td className="py-3 pr-3 font-semibold text-slate-900 max-w-[220px] break-words">
+                          {p.nombre}
+                        </td>
                         <td className="py-3 pr-3 text-right font-mono tabular-nums whitespace-nowrap">
                           {p.stock} un.
                         </td>

@@ -56,7 +56,10 @@ export function PosView({
       }
 
       setCart((prev) => {
-        const existing = prev.find((i) => !i.es_reparacion && i.codigo === prod.codigo);
+        const prodCode = String(prod.codigo).trim();
+        const existing = prev.find(
+          (i) => !i.es_reparacion && String(i.codigo || '').trim() === prodCode
+        );
         if (existing) {
           if (existing.cantidad + 1 > prod.stock) {
             playScanBeep('error');
@@ -65,7 +68,7 @@ export function PosView({
           }
           playScanBeep('success');
           return prev.map((i) =>
-            !i.es_reparacion && i.codigo === prod.codigo
+            !i.es_reparacion && String(i.codigo || '').trim() === prodCode
               ? { ...i, cantidad: i.cantidad + 1 }
               : i
           );
@@ -74,7 +77,7 @@ export function PosView({
         return [
           ...prev,
           {
-            codigo: prod.codigo,
+            codigo: prodCode,
             nombre: prod.nombre,
             precio: prod.precio,
             costo: prod.costo,
@@ -91,13 +94,13 @@ export function PosView({
     (rawCode: string) => {
       const code = rawCode.trim();
       if (!code) return;
-      const prod = productos.find((p) => String(p.codigo) === code);
+      const prod = productos.find((p) => String(p.codigo).trim() === code);
       if (prod) {
         addProductToCart(prod);
         return;
       }
       const rep = reparaciones.find(
-        (r) => r.estado !== 'Retirado' && r.n_orden.toLowerCase() === code.toLowerCase()
+        (r) => r.estado !== 'Retirado' && r.n_orden.trim().toLowerCase() === code.toLowerCase()
       );
       if (rep) {
         setCart((prev) => {
@@ -180,7 +183,9 @@ export function PosView({
   const updateCartQty = (idx: number, nextQty: number) => {
     const target = cart[idx];
     if (!target || target.es_reparacion) return;
-    const prod = productos.find((p) => p.codigo === target.codigo);
+    const prod = productos.find(
+      (p) => String(p.codigo).trim() === String(target.codigo || '').trim()
+    );
     const maxStock = prod?.stock ?? nextQty;
     if (nextQty <= 0) {
       setCart((prev) => prev.filter((_, i) => i !== idx));
@@ -194,9 +199,10 @@ export function PosView({
   };
 
   const subtotal = cart.reduce((sum, i) => sum + i.precio * i.cantidad, 0);
-  const descNum = Math.max(0, Number(descuento) || 0);
+  const rawDesc = Number.isFinite(Number(descuento)) ? Math.max(0, Number(descuento)) : 0;
+  const descNum = Math.min(subtotal, rawDesc);
   const total = Math.max(0, subtotal - descNum);
-  const pagaConNum = Math.max(0, Number(pagaCon) || 0);
+  const pagaConNum = Number.isFinite(Number(pagaCon)) ? Math.max(0, Number(pagaCon)) : 0;
   const vuelto = Math.max(0, pagaConNum - total);
 
   const handleFinalize = () => {
@@ -231,7 +237,7 @@ export function PosView({
             <button
               type="button"
               onClick={() => setTab('productos')}
-              className={`py-2.5 px-3 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+              className={`min-w-0 py-2.5 px-2.5 sm:px-3 rounded-lg text-xs sm:text-sm font-semibold break-words transition-colors cursor-pointer ${
                 tab === 'productos'
                   ? 'bg-slate-900 text-white'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
@@ -242,7 +248,7 @@ export function PosView({
             <button
               type="button"
               onClick={() => setTab('reparaciones')}
-              className={`py-2.5 px-3 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+              className={`min-w-0 py-2.5 px-2.5 sm:px-3 rounded-lg text-xs sm:text-sm font-semibold break-words transition-colors cursor-pointer ${
                 tab === 'reparaciones'
                   ? 'bg-slate-900 text-white'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
@@ -348,19 +354,19 @@ export function PosView({
                     type="button"
                     disabled={p.stock <= 0}
                     onClick={() => addProductToCart(p)}
-                    className={`text-left bg-white border border-slate-200 rounded-xl p-4 transition-colors flex flex-col justify-between gap-2 ${
+                    className={`min-w-0 w-full overflow-hidden text-left bg-white border border-slate-200 rounded-xl p-4 transition-colors flex flex-col justify-between gap-2 ${
                       p.stock <= 0
                         ? 'opacity-55 cursor-not-allowed'
                         : 'hover:border-emerald-500 hover:bg-emerald-50/20 cursor-pointer'
                     }`}
                   >
-                    <div className="min-w-0">
+                    <div className="min-w-0 w-full">
                       <p className="text-xs text-slate-500 truncate">{p.categoria}</p>
-                      <p className="text-sm font-bold text-slate-900 mt-0.5 line-clamp-2">
+                      <p className="text-sm font-bold text-slate-900 mt-0.5 line-clamp-2 break-words">
                         {p.nombre}
                       </p>
                     </div>
-                    <div className="flex items-end justify-between gap-2 pt-2 border-t border-slate-100">
+                    <div className="flex flex-wrap items-end justify-between gap-2 pt-2 border-t border-slate-100 w-full">
                       <span
                         className={`text-xs font-mono tabular-nums ${
                           p.stock < 3 ? 'text-red-700 font-bold' : 'text-slate-500'
@@ -389,19 +395,21 @@ export function PosView({
                     key={r.id}
                     type="button"
                     onClick={() => addRepairToCart(r)}
-                    className="text-left bg-white border border-slate-200 hover:border-emerald-500 rounded-xl p-4 transition-colors space-y-2 cursor-pointer"
+                    className="min-w-0 w-full overflow-hidden text-left bg-white border border-slate-200 hover:border-emerald-500 rounded-xl p-4 transition-colors space-y-2 cursor-pointer"
                   >
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-mono font-bold text-slate-900">{r.n_orden}</span>
-                      <span className="font-semibold text-amber-700">{r.estado}</span>
+                      <span className="font-mono font-bold text-slate-900 truncate">
+                        {r.n_orden}
+                      </span>
+                      <span className="font-semibold text-amber-700 shrink-0">{r.estado}</span>
                     </div>
-                    <div>
-                      <p className="text-sm font-bold text-slate-900">{r.cliente}</p>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-slate-900 break-words">{r.cliente}</p>
                       <p className="text-xs text-slate-600 truncate">
                         {r.equipo} · {r.falla || 'Revisión'}
                       </p>
                     </div>
-                    <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 pt-2 border-t border-slate-100 text-xs">
                       <span className="text-slate-500 tabular-nums">
                         Total: {formatARSCompact(r.presupuesto)} · Seña: {formatARSCompact(r.senia)}
                       </span>
@@ -442,7 +450,7 @@ export function PosView({
                 <div key={`${item.codigo || item.id}-${idx}`} className="py-2.5 space-y-1.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-slate-900 truncate">
+                      <p className="text-sm font-semibold text-slate-900 line-clamp-2 break-words">
                         {item.nombre}
                       </p>
                       <p className="text-xs text-slate-500 tabular-nums">
@@ -453,13 +461,13 @@ export function PosView({
                       type="button"
                       onClick={() => setCart((prev) => prev.filter((_, i) => i !== idx))}
                       aria-label="Quitar"
-                      className="p-1 text-red-500 hover:bg-red-50 rounded cursor-pointer"
+                      className="p-1 text-red-500 hover:bg-red-50 rounded shrink-0 cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     {!item.es_reparacion ? (
                       <div className="inline-flex items-center gap-1">
                         <button
@@ -531,8 +539,8 @@ export function PosView({
               </select>
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              <div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="min-w-0">
                 <label className="block text-xs font-semibold text-slate-600 mb-1">
                   Paga con ($)
                 </label>
@@ -545,7 +553,7 @@ export function PosView({
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono text-sm tabular-nums"
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <label className="block text-xs font-semibold text-slate-600 mb-1">
                   Vuelto ($)
                 </label>
